@@ -84,7 +84,7 @@ export function samplePortraitPoints(img, bounds, targetCount) {
   const offsetX = bounds.x + (bounds.width - drawW) * 0.5;
   const offsetY = bounds.y + (bounds.height - drawH) * 0.5;
 
-  // Compute subject mask helper
+  // Compute subject mask helper (smooth in X & Y, never clips dark hair as grey wall)
   const getSubjectMask = (nx, ny, idx) => {
     const halfWidth = ny < 0.47 ? 0.305 : 0.305 + 0.18 * smoothstep(0.47, 0.86, ny);
     const dx = (nx - 0.485) / halfWidth;
@@ -92,13 +92,18 @@ export function samplePortraitPoints(img, bounds, targetCount) {
     const radial = Math.hypot(dx, dy);
     let m = 1 - smoothstep(0.72, 1.02, radial);
 
-    // Suppress flat grey/white wall & corner signage
-    if (radial > 0.5 && chroma[idx] < 0.14 && ny < 0.64) {
-      m *= 0.08;
+    // Suppress bright neutral grey/white background wall on outer sides (never dark hair)
+    if (lum[idx] > 0.38 && chroma[idx] < 0.14 && Math.abs(nx - 0.49) > 0.21) {
+      const sideFade = smoothstep(0.21, 0.32, Math.abs(nx - 0.49));
+      const heightFade = 1 - smoothstep(0.48, 0.68, ny);
+      m *= 1 - 0.9 * sideFade * heightFade;
     }
-    if (nx < 0.22 && ny < 0.52) {
-      m *= smoothstep(0.14, 0.24, nx);
-    }
+
+    // Smoothly feather top-left corner signage without a hard horizontal edge
+    const leftEdge = 1 - smoothstep(0.12, 0.25, nx);
+    const topHalf = 1 - smoothstep(0.36, 0.58, ny);
+    m *= 1 - 0.92 * leftEdge * topHalf;
+
     return m;
   };
 
@@ -151,14 +156,15 @@ export function samplePortraitPoints(img, bounds, targetCount) {
       const faceDy = (ny - 0.34) / 0.19;
       const inFace = Math.exp(-(faceDx * faceDx + faceDy * faceDy));
 
-      // Unsharp contrast enhancement preserves crisp glasses, eyes & smile
+      // Balanced unsharp contrast preserves eyes/glasses while keeping hair wisps continuous
       const detail = lum[idx] - blurred[idx];
-      const sharp = clamp(lum[idx] + detail * (1.25 + 0.9 * inFace), 0, 1);
+      const sharp = clamp(lum[idx] + detail * (0.65 + 0.55 * inFace), 0, 1);
       const stretched = clamp((sharp - pLow) / span, 0, 1);
 
-      // Smooth tonal curve: dark contours stay low (0.04..0.14), skin/embroidery glow brightly
-      const tone = Math.pow(stretched, 0.95);
-      const brightness = clamp(m * (0.05 + 0.95 * tone), 0.04, 1.0);
+      // Smooth tonal curve with gentle interior floor so dark hair stays visible
+      const tone = Math.pow(stretched, 0.92);
+      const minGlow = m > 0.5 ? 0.11 : 0.05;
+      const brightness = clamp(m * (minGlow + (1 - minGlow) * tone), 0.05, 1.0);
 
       // True RGB lifted cleanly for Photo Color mode
       const r0 = rgbList[idx * 3];
