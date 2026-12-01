@@ -1,0 +1,32 @@
+/* Base viewport & canvas stage */
+:root {
+  --sky-black: #000000;
+  --hint-text: #dddddd;
+  --toolbar-bg: rgba(18, 18, 18, 0.45);
+  --toolbar-border: rgba(255, 255, 255, 0.1);
+  --btn-hover: rgba(255, 255, 255, 0.08);
+  --btn-icon: #ffffff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--sky-black);
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#sky {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: pointer;
+}

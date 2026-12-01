@@ -1,0 +1,37 @@
+/* Full-screen centered drop / upload overlay prompt */
+.sky-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  font: 18px / 1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  color: var(--hint-text);
+  text-align: center;
+  transition: opacity 0.35s ease, visibility 0.35s ease;
+}
+
+.sky-hint p {
+  margin: 0;
+  padding: 14px 22px;
+  border-radius: 16px;
+  background: rgba(12, 10, 22, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.sky-hint.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.sky-hint.is-dragover p {
+  border-color: rgba(255, 210, 150, 0.65);
+  background: rgba(26, 18, 44, 0.78);
+  box-shadow: 0 0 36px rgba(175, 110, 255, 0.25);
+}

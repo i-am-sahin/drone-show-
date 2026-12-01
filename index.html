@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Drone show</title>
+    <link rel="stylesheet" href="./styles/base.css" />
+    <link rel="stylesheet" href="./styles/sky-overlay.css" />
+    <link rel="stylesheet" href="./styles/toolbar.css" />
+  </head>
+  <body>
+    <canvas id="sky" aria-label="Interactive drone light show"></canvas>
+
+    <div id="hint" class="sky-hint is-hidden" aria-live="polite">
+      <p>Drop a photo here, or tap <strong>Upload photo</strong> below 👇</p>
+    </div>
+
+    <div id="ui" class="toolbar" role="toolbar" aria-label="Controls">
+      <button
+        id="photo"
+        type="button"
+        aria-label="Upload photo"
+        title="Upload photo"
+      >
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7zm4.5 2.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9.5 7.5-3.8-4.8a1 1 0 0 0-1.56 0L10.3 15.2l-1.5-1.7a1 1 0 0 0-1.52.04L5.5 16.5A.5.5 0 0 0 5.88 17.3h11.7a.5.5 0 0 0 .42-.8z"
+          />
+        </svg>
+      </button>
+
+      <button id="replay" type="button" aria-label="Replay" title="Replay">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 5a7 7 0 1 1-6.64 9.2 1 1 0 1 1 1.9-.63A5 5 0 1 0 12 7h-1.59l1.3 1.29a1 1 0 0 1-1.42 1.42l-3-3a1 1 0 0 1 0-1.42l3-3a1 1 0 0 1 1.42 1.42L10.41 5H12z"
+          />
+        </svg>
+      </button>
+
+      <button id="save" type="button" aria-label="Save PNG" title="Save PNG">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M12 3a1 1 0 0 1 1 1v8.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1zM5 17a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z"
+          />
+        </svg>
+      </button>
+
+      <button
+        id="sound"
+        type="button"
+        aria-label="Sound off"
+        aria-pressed="false"
+        title="Sound off"
+      >
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M13 4.5a1 1 0 0 0-1.66-.75L7.38 7.2H4.5a2 2 0 0 0-2 2v5.6a2 2 0 0 0 2 2h2.88l3.96 3.45A1 1 0 0 0 13 19.5v-15zm3.3 4.7a1 1 0 0 1 1.4 0L19 10.59l1.3-1.39a1 1 0 1 1 1.4 1.42L20.41 12l1.29 1.38a1 1 0 0 1-1.4 1.42L19 13.41l-1.3 1.39a1 1 0 0 1-1.4-1.42L17.59 12l-1.29-1.38a1 1 0 0 1 0-1.42z"
+          />
+        </svg>
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            d="M13 4.5a1 1 0 0 0-1.66-.75L7.38 7.2H4.5a2 2 0 0 0-2 2v5.6a2 2 0 0 0 2 2h2.88l3.96 3.45A1 1 0 0 0 13 19.5v-15zm3.54 3.46a1 1 0 0 1 1.41 0 5.7 5.7 0 0 1 0 8.08 1 1 0 1 1-1.41-1.42 3.7 3.7 0 0 0 0-5.24 1 1 0 0 1 0-1.42zm2.83-2.83a1 1 0 0 1 1.41 0 9.7 9.7 0 0 1 0 13.74 1 1 0 0 1-1.41-1.42 7.7 7.7 0 0 0 0-10.9 1 1 0 0 1 0-1.42z"
+          />
+        </svg>
+      </button>
+    </div>
+
+    <input id="file" type="file" accept="image/*" hidden />
+
+    <script type="module" src="./js/main.js"></script>
+  </body>
+</html>
