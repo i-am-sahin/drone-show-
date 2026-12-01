@@ -1,10 +1,14 @@
 /**
  * Procedural Web Audio synthesizer for firework launches and sky bursts.
+ * Exposes an optional MediaStreamAudioDestinationNode so recorded videos
+ * capture firework sound effects when audio is enabled.
  */
 export class AudioEngine {
   constructor() {
     this.enabled = false;
     this.ctx = null;
+    this.masterGain = null;
+    this.streamDest = null;
     this.noiseBuffer = null;
   }
 
@@ -15,12 +19,28 @@ export class AudioEngine {
     }
   }
 
+  getCaptureStream() {
+    if (!this.enabled) return null;
+    const ctx = this.#ensureContext();
+    if (!ctx || !this.streamDest) return null;
+    return this.streamDest.stream;
+  }
+
   #ensureContext() {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return null;
 
     if (!this.ctx) {
       this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.gain.value = 1;
+      this.masterGain.connect(this.ctx.destination);
+
+      if (typeof this.ctx.createMediaStreamDestination === "function") {
+        this.streamDest = this.ctx.createMediaStreamDestination();
+        this.masterGain.connect(this.streamDest);
+      }
+
       this.noiseBuffer = this.#createNoiseBuffer(this.ctx);
     }
     if (this.ctx.state === "suspended") {
@@ -46,7 +66,7 @@ export class AudioEngine {
   playLaunch() {
     if (!this.enabled) return;
     const ctx = this.#ensureContext();
-    if (!ctx || !this.noiseBuffer) return;
+    if (!ctx || !this.noiseBuffer || !this.masterGain) return;
 
     const now = ctx.currentTime;
     const src = ctx.createBufferSource();
@@ -65,7 +85,7 @@ export class AudioEngine {
 
     src.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(this.masterGain);
 
     src.start(now);
     src.stop(now + 0.55);
@@ -74,7 +94,7 @@ export class AudioEngine {
   playBurst() {
     if (!this.enabled) return;
     const ctx = this.#ensureContext();
-    if (!ctx || !this.noiseBuffer) return;
+    if (!ctx || !this.noiseBuffer || !this.masterGain) return;
 
     const now = ctx.currentTime;
 
@@ -88,7 +108,7 @@ export class AudioEngine {
     oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
 
     osc.connect(oscGain);
-    oscGain.connect(ctx.destination);
+    oscGain.connect(this.masterGain);
     osc.start(now);
     osc.stop(now + 0.36);
 
@@ -106,7 +126,7 @@ export class AudioEngine {
 
     src.connect(filter);
     filter.connect(noiseGain);
-    noiseGain.connect(ctx.destination);
+    noiseGain.connect(this.masterGain);
     src.start(now);
     src.stop(now + 0.82);
   }

@@ -7,6 +7,7 @@ import { sampleBannerPoints } from "../engine/fontGlyphs.js";
 import { samplePortraitPoints } from "../engine/portraitSampler.js";
 import { DroneSwarm } from "../engine/droneSwarm.js";
 import { FireworksEngine } from "../engine/fireworksEngine.js";
+import { ShowVideoRecorder } from "../engine/videoRecorder.js";
 
 function computeSkyRegions(width, height, skylineTop) {
   const hasBanner = Boolean(SHOW_CONFIG.bannerText);
@@ -40,7 +41,7 @@ function computeSkyRegions(width, height, skylineTop) {
 
 /**
  * Full-viewport HiDPI Canvas Stage orchestrating SkyBackdrop, CitySkyline,
- * DroneSwarm (Portrait + Banner), and FireworksEngine.
+ * DroneSwarm (Portrait + Banner), FireworksEngine, and ShowVideoRecorder.
  */
 export function DroneStageCanvas({
   image,
@@ -48,13 +49,17 @@ export function DroneStageCanvas({
   soundEnabled,
   replayToken,
   saveToken,
+  recordToken,
+  stopRecordToken,
+  onRecordingChange,
 }) {
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   const imageRef = useRef(image);
+  const onRecordingChangeRef = useRef(onRecordingChange);
   imageRef.current = image;
+  onRecordingChangeRef.current = onRecordingChange;
 
-  // Initialize simulation layers & 60fps animation loop once
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
@@ -65,6 +70,7 @@ export function DroneStageCanvas({
     const skyline = new CitySkyline(SHOW_CONFIG.skylineHeightRatio);
     const drones = new DroneSwarm(theme);
     const fireworks = new FireworksEngine(audio);
+    const recorder = new ShowVideoRecorder();
 
     const state = {
       width: window.innerWidth,
@@ -131,6 +137,7 @@ export function DroneStageCanvas({
       audio,
       drones,
       fireworks,
+      recorder,
       state,
       rebuildFormation,
     };
@@ -168,32 +175,29 @@ export function DroneStageCanvas({
 
     return () => {
       cancelAnimationFrame(rafId);
+      recorder.stop();
       window.removeEventListener("resize", handleResize);
     };
   }, []);
 
-  // Rebuild targets when a new portrait loads
   useEffect(() => {
     if (image && engineRef.current) {
       engineRef.current.rebuildFormation(image, true);
     }
   }, [image]);
 
-  // Sync LED color theme
   useEffect(() => {
     if (engineRef.current) {
       engineRef.current.drones.setTheme(theme);
     }
   }, [theme]);
 
-  // Sync Web Audio enabled state
   useEffect(() => {
     if (engineRef.current) {
       engineRef.current.audio.setEnabled(soundEnabled);
     }
   }, [soundEnabled]);
 
-  // Trigger choreography replay
   useEffect(() => {
     if (replayToken === 0 || !engineRef.current || !imageRef.current) return;
     engineRef.current.drones.replay();
@@ -201,7 +205,6 @@ export function DroneStageCanvas({
     engineRef.current.state.finaleTriggered = false;
   }, [replayToken]);
 
-  // Export PNG snapshot
   useEffect(() => {
     if (saveToken === 0 || !canvasRef.current) return;
     const link = document.createElement("a");
@@ -209,6 +212,59 @@ export function DroneStageCanvas({
     link.href = canvasRef.current.toDataURL("image/png");
     link.click();
   }, [saveToken]);
+
+  // Start 22-second recording from t=0 (launch -> orbital ring -> portrait -> fireworks)
+  useEffect(() => {
+    if (recordToken === 0 || !canvasRef.current || !engineRef.current) return;
+    const { audio, drones, fireworks, recorder, state } = engineRef.current;
+
+    if (recorder.active) return;
+
+    drones.replay();
+    fireworks.reset();
+    state.finaleTriggered = false;
+
+    const started = recorder.start({
+      canvas: canvasRef.current,
+      audioStream: audio.getCaptureStream(),
+      durationSec: 22,
+      fps: 30,
+      onProgress: ({ elapsedSec, totalSec }) => {
+        onRecordingChangeRef.current?.({
+          active: true,
+          elapsedSec,
+          totalSec,
+        });
+      },
+      onComplete: () => {
+        onRecordingChangeRef.current?.({
+          active: false,
+          elapsedSec: 0,
+          totalSec: 22,
+        });
+      },
+      onError: () => {
+        onRecordingChangeRef.current?.({
+          active: false,
+          elapsedSec: 0,
+          totalSec: 22,
+        });
+      },
+    });
+
+    if (!started) {
+      onRecordingChangeRef.current?.({
+        active: false,
+        elapsedSec: 0,
+        totalSec: 22,
+      });
+    }
+  }, [recordToken]);
+
+  useEffect(() => {
+    if (stopRecordToken === 0 || !engineRef.current) return;
+    engineRef.current.recorder.stop();
+  }, [stopRecordToken]);
 
   const handleCanvasClick = (e) => {
     engineRef.current?.fireworks.launchAt(e.clientX, e.clientY);

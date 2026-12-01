@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
 const THEME_LABELS = {
   gold: "LED theme: Warm Gold",
@@ -7,21 +7,49 @@ const THEME_LABELS = {
 };
 
 /**
- * Floating glassmorphic pill toolbar at bottom center.
+ * Floating glassmorphic pill toolbar with Image (PNG) & Video (22s) download menu.
  */
 export function ControlToolbar({
   hidden,
+  menuOpen,
+  recordingState,
   soundEnabled,
   theme,
   onSelectPhoto,
   onReplay,
   onCycleTheme,
+  onToggleMenu,
+  onCloseMenu,
   onSavePng,
+  onSaveVideo,
+  onStopVideo,
   onToggleSound,
   onPointerEnter,
   onPointerLeave,
 }) {
   const fileInputRef = useRef(null);
+  const downloadWrapRef = useRef(null);
+
+  useEffect(() => {
+    if (!menuOpen) return undefined;
+    const handleOutsideClick = (e) => {
+      if (
+        downloadWrapRef.current &&
+        !downloadWrapRef.current.contains(e.target)
+      ) {
+        onCloseMenu();
+      }
+    };
+    const handleEscape = (e) => {
+      if (e.key === "Escape") onCloseMenu();
+    };
+    window.addEventListener("pointerdown", handleOutsideClick);
+    window.addEventListener("keydown", handleEscape);
+    return () => {
+      window.removeEventListener("pointerdown", handleOutsideClick);
+      window.removeEventListener("keydown", handleEscape);
+    };
+  }, [menuOpen, onCloseMenu]);
 
   const handleFileChange = (e) => {
     const file = e.target.files?.[0];
@@ -33,9 +61,29 @@ export function ControlToolbar({
 
   const soundLabel = soundEnabled ? "Sound on" : "Sound off";
   const themeLabel = THEME_LABELS[theme] || "Switch LED theme";
+  const isRecording = Boolean(recordingState?.active);
+  const elapsedRounded = Math.floor(recordingState?.elapsedSec || 0);
+  const totalSec = recordingState?.totalSec || 22;
 
   return (
     <>
+      {isRecording && (
+        <div className="record-pill" role="status" aria-live="polite">
+          <span className="record-dot" aria-hidden="true" />
+          <span>
+            Recording show {String(elapsedRounded).padStart(2, "0")}s /{" "}
+            {totalSec}s
+          </span>
+          <button
+            type="button"
+            className="record-stop"
+            onClick={onStopVideo}
+          >
+            Stop &amp; Save
+          </button>
+        </div>
+      )}
+
       <div
         id="ui"
         className={hidden ? "toolbar hide" : "toolbar"}
@@ -80,17 +128,56 @@ export function ControlToolbar({
           </svg>
         </button>
 
-        <button
-          id="save"
-          type="button"
-          aria-label="Save PNG"
-          title="Save PNG"
-          onClick={onSavePng}
-        >
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M12 3a1 1 0 0 1 1 1v8.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1zM5 17a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z" />
-          </svg>
-        </button>
+        <div className="download-wrap" ref={downloadWrapRef}>
+          <button
+            id="save"
+            type="button"
+            aria-label="Download options"
+            aria-haspopup="menu"
+            aria-expanded={menuOpen}
+            title="Download image or video"
+            onClick={onToggleMenu}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 3a1 1 0 0 1 1 1v8.59l2.3-2.3a1 1 0 1 1 1.4 1.42l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 1 1 1.4-1.42l2.3 2.3V4a1 1 0 0 1 1-1zM5 17a1 1 0 0 1 1 1v1h12v-1a1 1 0 1 1 2 0v2a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1v-2a1 1 0 0 1 1-1z" />
+            </svg>
+          </button>
+
+          {menuOpen && (
+            <div className="download-menu" role="menu" aria-label="Download format">
+              <button
+                type="button"
+                role="menuitem"
+                className="download-option"
+                onClick={onSavePng}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6zm4.5 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm9.5 7-3.5-4.4a1 1 0 0 0-1.56 0L10.3 15l-1.5-1.6a1 1 0 0 0-1.5.04L5.8 16h12.2z" />
+                </svg>
+                <span>
+                  Download Image
+                  <small>Current frame (PNG)</small>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="menuitem"
+                className="download-option"
+                disabled={isRecording}
+                onClick={onSaveVideo}
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h8A2.5 2.5 0 0 1 17 6.5v2.3l3.15-2.1A1 1 0 0 1 21.7 7.5v9a1 1 0 0 1-1.55.83L17 15.2v2.3a2.5 2.5 0 0 1-2.5 2.5h-8A2.5 2.5 0 0 1 4 17.5v-11z" />
+                </svg>
+                <span>
+                  Download Video
+                  <small>Full show from 0s (22s)</small>
+                </span>
+              </button>
+            </div>
+          )}
+        </div>
 
         <button
           id="sound"

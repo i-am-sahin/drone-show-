@@ -13,10 +13,18 @@ export function App() {
   const [showHint, setShowHint] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [toolbarHidden, setToolbarHidden] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(false);
   const [theme, setTheme] = useState(SHOW_CONFIG.initialTheme);
   const [replayToken, setReplayToken] = useState(0);
   const [saveToken, setSaveToken] = useState(0);
+  const [recordToken, setRecordToken] = useState(0);
+  const [stopRecordToken, setStopRecordToken] = useState(0);
+  const [recordingState, setRecordingState] = useState({
+    active: false,
+    elapsedSec: 0,
+    totalSec: 22,
+  });
 
   const hideTimerRef = useRef(null);
   const hoveringToolbarRef = useRef(false);
@@ -25,20 +33,19 @@ export function App() {
 
   const scheduleHide = useCallback(() => {
     clearTimeout(hideTimerRef.current);
-    if (!hasActiveShow) return;
+    if (!hasActiveShow || menuOpen || recordingState.active) return;
     hideTimerRef.current = setTimeout(() => {
-      if (!hoveringToolbarRef.current) {
+      if (!hoveringToolbarRef.current && !menuOpen && !recordingState.active) {
         setToolbarHidden(true);
       }
     }, SHOW_CONFIG.toolbarHideDelayMs);
-  }, [hasActiveShow]);
+  }, [hasActiveShow, menuOpen, recordingState.active]);
 
   const revealToolbar = useCallback(() => {
     setToolbarHidden(false);
     scheduleHide();
   }, [scheduleHide]);
 
-  // Load default portrait photo automatically on mount
   useEffect(() => {
     const img = new Image();
     img.onload = () => {
@@ -65,7 +72,6 @@ export function App() {
     img.src = objectUrl;
   }, []);
 
-  // Global auto-hide & drag-and-drop listeners
   useEffect(() => {
     scheduleHide();
 
@@ -132,18 +138,36 @@ export function App() {
         soundEnabled={soundEnabled}
         replayToken={replayToken}
         saveToken={saveToken}
+        recordToken={recordToken}
+        stopRecordToken={stopRecordToken}
+        onRecordingChange={setRecordingState}
       />
 
       <DropHintOverlay visible={showHint} dragOver={dragOver} />
 
       <ControlToolbar
-        hidden={toolbarHidden}
+        hidden={toolbarHidden && !menuOpen}
+        menuOpen={menuOpen}
+        recordingState={recordingState}
         soundEnabled={soundEnabled}
         theme={theme}
         onSelectPhoto={loadUserFile}
-        onReplay={() => setReplayToken((n) => n + 1)}
+        onReplay={() => {
+          setMenuOpen(false);
+          setReplayToken((n) => n + 1);
+        }}
         onCycleTheme={handleCycleTheme}
-        onSavePng={() => setSaveToken((n) => n + 1)}
+        onToggleMenu={() => setMenuOpen((v) => !v)}
+        onCloseMenu={() => setMenuOpen(false)}
+        onSavePng={() => {
+          setMenuOpen(false);
+          setSaveToken((n) => n + 1);
+        }}
+        onSaveVideo={() => {
+          setMenuOpen(false);
+          setRecordToken((n) => n + 1);
+        }}
+        onStopVideo={() => setStopRecordToken((n) => n + 1)}
         onToggleSound={() => setSoundEnabled((v) => !v)}
         onPointerEnter={() => {
           hoveringToolbarRef.current = true;
