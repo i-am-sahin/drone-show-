@@ -1,13 +1,12 @@
 /**
- * Section 2: Procedural City Skyline Silhouette & Window Pinpoints.
- * Draws layered black skyscrapers along the bottom horizon with
- * varied architectural tops and subtle twinkling window lights.
+ * Section 2: Two-Layer City Skyline Silhouette & Window Pinpoints.
  */
 export class CitySkyline {
-  constructor(heightRatio = 0.145) {
+  constructor(heightRatio = 0.14) {
     this.heightRatio = heightRatio;
     this.width = 0;
     this.height = 0;
+    this.farBuildings = [];
     this.buildings = [];
     this.topY = 0;
   }
@@ -15,21 +14,32 @@ export class CitySkyline {
   resize(width, height) {
     this.width = width;
     this.height = height;
+    this.farBuildings = [];
     this.buildings = [];
 
     const maxH = Math.max(68, height * this.heightRatio);
     this.topY = height - maxH;
 
-    let x = -12;
     let seed = 1337;
     const rand = () => {
       seed = (seed * 16807) % 2147483647;
       return (seed - 1) / 2147483646;
     };
 
+    // Distant silhouette layer
+    let fx = -10;
+    while (fx < width + 30) {
+      const fw = 28 + Math.floor(rand() * 52);
+      const centerDist = Math.abs(fx + fw * 0.5 - width * 0.5) / (width * 0.5);
+      const fh = Math.max(36, Math.floor(maxH * (0.55 + 0.52 * centerDist * rand())));
+      this.farBuildings.push({ x: fx, y: height - fh, w: fw, h: fh });
+      fx += fw - 4;
+    }
+
+    // Crisp foreground buildings with lit windows
+    let x = -12;
     while (x < width + 24) {
       const w = 22 + Math.floor(rand() * 44);
-      // Slightly lower center valley so the drone name banner breathes cleanly
       const centerDist = Math.abs(x + w * 0.5 - width * 0.5) / (width * 0.5);
       const heightFactor = 0.42 + 0.58 * (0.45 + 0.55 * centerDist) * rand();
       const h = Math.max(28, Math.floor(maxH * heightFactor));
@@ -48,7 +58,7 @@ export class CitySkyline {
               x: x + 5 + c * 7,
               y: y + 7 + r * 9,
               warm: rand() > 0.25,
-              alpha: 0.22 + rand() * 0.48,
+              alpha: 0.24 + rand() * 0.48,
               phase: rand() * Math.PI * 2,
             });
           }
@@ -61,9 +71,16 @@ export class CitySkyline {
   }
 
   draw(ctx, nowSec) {
-    const { height, buildings } = this;
+    const { height, farBuildings, buildings } = this;
 
-    // Building silhouettes
+    // Distant twilight layer
+    ctx.fillStyle = "rgba(14, 8, 28, 0.75)";
+    for (let i = 0; i < farBuildings.length; i++) {
+      const b = farBuildings[i];
+      ctx.fillRect(b.x, b.y, b.w, b.h + 2);
+    }
+
+    // Foreground black silhouettes
     ctx.fillStyle = "#040308";
     for (let i = 0; i < buildings.length; i++) {
       const b = buildings[i];
@@ -81,7 +98,7 @@ export class CitySkyline {
       }
     }
 
-    // Scattered tiny window pinpoints
+    // Twinkling window pinpoints
     for (let i = 0; i < buildings.length; i++) {
       const wins = buildings[i].windows;
       for (let j = 0; j < wins.length; j++) {
@@ -95,7 +112,6 @@ export class CitySkyline {
       }
     }
 
-    // Ground seam anchor
     ctx.fillStyle = "#000000";
     ctx.fillRect(0, height - 3, this.width, 4);
   }

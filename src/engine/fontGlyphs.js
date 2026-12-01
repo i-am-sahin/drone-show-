@@ -1,6 +1,5 @@
 /**
  * Geometric 4x6 polyline font glyphs for the lower-sky drone name banner.
- * Each character is defined by an array of polylines in [0..4] x [0..6] space.
  */
 const GLYPHS = {
   A: [[[0, 6], [2, 0], [4, 6]], [[0.8, 3.8], [3.2, 3.8]]],
@@ -47,10 +46,7 @@ const GLYPHS = {
   " ": [],
 };
 
-/**
- * Generates evenly spaced drone target coordinates for the lower-sky text banner.
- */
-export function sampleBannerPoints(text, area, maxDrones = 320) {
+export function sampleBannerPoints(text, area, maxDrones = 340) {
   const clean = (text || "").trim().toUpperCase();
   if (!clean) return [];
 
@@ -66,7 +62,6 @@ export function sampleBannerPoints(text, area, maxDrones = 320) {
   const originX = area.x + (area.width - drawW) * 0.5;
   const originY = area.y + (area.height - drawH) * 0.5;
 
-  // Measure total polyline length so dot spacing is uniform across all letters
   const segments = [];
   let totalLen = 0;
 
@@ -90,7 +85,7 @@ export function sampleBannerPoints(text, area, maxDrones = 320) {
 
   if (!segments.length || totalLen <= 0) return [];
 
-  const desiredStep = Math.max(4.5, totalLen / Math.max(40, maxDrones));
+  const desiredStep = Math.max(4.4, totalLen / Math.max(40, maxDrones));
   const points = [];
 
   for (const seg of segments) {
@@ -100,14 +95,14 @@ export function sampleBannerPoints(text, area, maxDrones = 320) {
       points.push({
         x: seg.x1 + (seg.x2 - seg.x1) * t,
         y: seg.y1 + (seg.y2 - seg.y1) * t,
-        brightness: 0.88 + (s % 2) * 0.12,
+        brightness: 0.9 + (s % 2) * 0.1,
         colorIndex: s % 2 === 0 ? 0 : 3,
+        rgb: [255, 236, 206],
         isBanner: true,
       });
     }
   }
 
-  // Subsample evenly if text is very long
   if (points.length > maxDrones) {
     const stride = points.length / maxDrones;
     const trimmed = [];

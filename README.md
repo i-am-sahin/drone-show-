@@ -1,44 +1,46 @@
-# Drone Show
+# Drone Show (React + Vite)
 
-A modular, zero-build static web app that transforms a portrait photo into an animated night-sky drone light show with fireworks, a procedural city skyline, and synthesized Web Audio sound effects.
+A modular React + Canvas drone light show web app that turns a portrait photo into an animated night-sky drone formation with fireworks, a layered city skyline, and synthesized Web Audio sound effects.
 
-## Project Structure
+## Modular Structure
 
 ```text
 drone-show/
-├── index.html                  # Semantic stage & SVG control bar
-├── assets/
-│   └── portrait.jpg            # Default portrait loaded automatically on open
-├── styles/
-│   ├── base.css                # Viewport lock, canvas stage & CSS variables
-│   ├── sky-overlay.css         # Drop/upload prompt & drag-active styling
-│   └── toolbar.css             # Floating glassmorphic pill toolbar
-└── js/
-    ├── config.js               # URL query parameters, palettes & defaults
-    ├── skyBackdrop.js          # Section 1: Deep night sky, stars & purple horizon glow
-    ├── skyline.js              # Section 2: Procedural city skyline & twinkling windows
-    ├── portraitSampler.js      # Section 3: Client-side image-to-drone stippler
-    ├── fontGlyphs.js           # Section 4: 4x6 geometric polyline drone banner font
-    ├── droneFormation.js       # Drone launch physics, hover drift & LED shimmer
-    ├── fireworks.js            # Section 5: Rockets, radial spark bursts & sky flashes
-    ├── audioEngine.js          # Synthesized Web Audio firework launches & booms
-    ├── controlsUI.js           # Section 6: Toolbar auto-hide, drag/drop, replay & PNG export
-    └── main.js                 # Main loop orchestrating every section
+├── index.html
+├── package.json
+├── vite.config.js                      # Configured with base: './' for static hosting
+├── public/
+│   └── assets/portrait.jpg             # Default portrait loaded automatically on open
+└── src/
+    ├── App.jsx                         # Top-level state, drag-drop & section composition
+    ├── config/showConfig.js            # URL params (?name, ?drones, ?theme) & palettes
+    ├── engine/
+    │   ├── skyBackdrop.js              # Night sky, starfield & purple horizon glow
+    │   ├── citySkyline.js              # Layered skyline silhouettes & window lights
+    │   ├── portraitSampler.js          # Two-layer Floyd-Steinberg + contour stippler
+    │   ├── fontGlyphs.js               # 4x6 geometric polyline drone banner font
+    │   ├── droneSwarm.js               # Drone launch physics & LED sprite renderer
+    │   ├── fireworksEngine.js          # Rockets, radial spark bursts & sky flashes
+    │   └── audioEngine.js              # Web Audio procedural firework sounds
+    ├── components/
+    │   ├── DroneStageCanvas.jsx        # HiDPI responsive canvas stage
+    │   ├── DropHintOverlay.jsx         # Drop / upload prompt overlay
+    │   └── ControlToolbar.jsx          # Auto-hiding glassmorphic floating toolbar
+    └── styles/                         # Modular base, overlay & toolbar stylesheets
 ```
 
 ## Customization via URL
 
-- `?name=YOURNAME` — Change the lower-sky drone text banner (default: `DRONE SHOW`). Use `?name=none` to hide the text banner.
-- `?drones=3000` — Adjust total drone count (`400`–`7000`, default: `3400`).
+- `?name=YOURNAME` — Change the lower-sky drone text banner (default: `DRONE SHOW`). Use `?name=none` to hide it.
+- `?drones=5200` — Adjust total drone count (`600`–`8000`, default: `5200`).
+- `?theme=gold` — Choose starting LED palette (`gold`, `natural`, or `aurora`).
 
-## Hosting & Local Preview
+## Development & Hosting
 
-Because the app uses native ES modules and reads pixel data from `assets/portrait.jpg`, serve the `drone-show/` folder over HTTP/HTTPS (do not open directly via `file://`):
+```bash
+npm install
+npm run dev       # Local dev server on http://localhost:8767
+npm run build     # Production static bundle in dist/
+```
 
-- **Static hosts:** Upload/deploy the `drone-show/` folder directly to Vercel, Netlify, GitHub Pages, or Cloudflare Pages.
-- **Local preview:**
-  ```bash
-  cd drone-show
-  python3 -m http.server 8767
-  ```
-  Then open `http://localhost:8767`.
+Deploy `dist/` (or connect this repository directly with build command `npm run build` and output directory `dist`) to Vercel, Netlify, Cloudflare Pages, or GitHub Pages.

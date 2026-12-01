@@ -1,4 +1,4 @@
-/* Bottom floating glassmorphic control bar */
+/* Bottom floating glassmorphic control pill */
 .toolbar {
   position: fixed;
   left: 50%;
@@ -12,8 +12,8 @@
   border-radius: 999px;
   background: var(--toolbar-bg);
   border: 1px solid var(--toolbar-border);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   transition: opacity 0.5s ease;
 }
 
@@ -54,13 +54,4 @@
   height: 21px;
   fill: currentColor;
   pointer-events: none;
-}
-
-/* Toggle speaker icons based on aria-pressed */
-#sound[aria-pressed="false"] .icon-sound-on {
-  display: none;
-}
-
-#sound[aria-pressed="true"] .icon-sound-off {
-  display: none;
 }

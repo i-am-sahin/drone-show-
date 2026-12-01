@@ -1,11 +1,9 @@
-import { FIREWORK_PALETTES } from "./config.js";
+import { FIREWORK_PALETTES } from "../config/showConfig.js";
 
 /**
- * Section 5: Multi-colored Fireworks System (Rockets, Sparks & Flashes).
- * Launches rockets along the left and right flanks of the portrait,
- * exploding into expanding radial rings and trailing sparks.
+ * Section 5: Multi-colored Fireworks System (Rockets, Radial Bursts & Flashes).
  */
-export class FireworksShow {
+export class FireworksEngine {
   constructor(audioEngine) {
     this.audio = audioEngine;
     this.width = 0;
@@ -14,7 +12,7 @@ export class FireworksShow {
     this.sparks = [];
     this.flashes = [];
     this.autoTimer = 0;
-    this.nextInterval = 0.75;
+    this.nextInterval = 0.7;
     this.sideIndex = 0;
   }
 
@@ -28,7 +26,7 @@ export class FireworksShow {
     this.sparks = [];
     this.flashes = [];
     this.autoTimer = 0;
-    this.nextInterval = 0.6;
+    this.nextInterval = 0.55;
   }
 
   launchFlankPair() {
@@ -63,7 +61,7 @@ export class FireworksShow {
   #spawnRocket(startX, startY, targetX, targetY) {
     const palette =
       FIREWORK_PALETTES[Math.floor(Math.random() * FIREWORK_PALETTES.length)];
-    const travelSec = 0.65 + Math.random() * 0.28;
+    const travelSec = 0.62 + Math.random() * 0.28;
     const dx = targetX - startX;
     const dy = targetY - startY;
 
@@ -83,24 +81,23 @@ export class FireworksShow {
 
   #explode(rocket) {
     const { x, y, palette } = rocket;
-    const count = 46 + Math.floor(Math.random() * 26);
+    const count = 48 + Math.floor(Math.random() * 26);
     const baseSpeed = 95 + Math.random() * 115;
 
-    // Ambient sky flash
     this.flashes.push({
       x,
       y,
-      radius: 130 + Math.random() * 75,
+      radius: 135 + Math.random() * 75,
       color: palette[0],
       alpha: 0.28,
       life: 0,
       maxLife: 0.42,
     });
 
-    // Outer radial ring + inner trailing sparks
     for (let i = 0; i < count; i++) {
       const angle = (i / count) * Math.PI * 2 + (Math.random() - 0.5) * 0.14;
-      const ringBias = i % 3 === 0 ? 0.55 + Math.random() * 0.35 : 0.92 + Math.random() * 0.18;
+      const ringBias =
+        i % 3 === 0 ? 0.55 + Math.random() * 0.35 : 0.92 + Math.random() * 0.18;
       const speed = baseSpeed * ringBias;
       const color = palette[i % palette.length];
 
@@ -112,9 +109,9 @@ export class FireworksShow {
         vx: Math.cos(angle) * speed,
         vy: Math.sin(angle) * speed,
         color,
-        size: 1.4 + Math.random() * 1.4,
+        size: 1.45 + Math.random() * 1.4,
         life: 0,
-        maxLife: 0.95 + Math.random() * 0.7,
+        maxLife: 0.95 + Math.random() * 0.72,
         drag: 0.982,
         gravity: 78,
       });
@@ -134,7 +131,6 @@ export class FireworksShow {
       }
     }
 
-    // Update ascending rockets
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
       r.age += dt;
@@ -150,7 +146,6 @@ export class FireworksShow {
       }
     }
 
-    // Update radial sparks
     for (let i = this.sparks.length - 1; i >= 0; i--) {
       const s = this.sparks[i];
       s.life += dt;
@@ -168,7 +163,6 @@ export class FireworksShow {
       s.y += s.vy * dt;
     }
 
-    // Update ambient sky flashes
     for (let i = this.flashes.length - 1; i >= 0; i--) {
       const f = this.flashes[i];
       f.life += dt;
@@ -182,7 +176,6 @@ export class FireworksShow {
     ctx.save();
     ctx.globalCompositeOperation = "lighter";
 
-    // Flashes
     for (let i = 0; i < this.flashes.length; i++) {
       const f = this.flashes[i];
       const t = 1 - f.life / f.maxLife;
@@ -196,7 +189,6 @@ export class FireworksShow {
       ctx.fill();
     }
 
-    // Rocket trails
     for (let i = 0; i < this.rockets.length; i++) {
       const r = this.rockets[i];
       ctx.strokeStyle = r.palette[0];
@@ -215,7 +207,6 @@ export class FireworksShow {
       ctx.fill();
     }
 
-    // Burst sparks
     for (let i = 0; i < this.sparks.length; i++) {
       const s = this.sparks[i];
       const remain = 1 - s.life / s.maxLife;

@@ -1,4 +1,4 @@
-/* Full-screen centered drop / upload overlay prompt */
+/* Centered drag-and-drop / photo upload overlay */
 .sky-hint {
   position: fixed;
   inset: 0;
@@ -19,8 +19,8 @@
   margin: 0;
   padding: 14px 22px;
   border-radius: 16px;
-  background: rgba(12, 10, 22, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(12, 10, 22, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
 }
@@ -31,7 +31,7 @@
 }
 
 .sky-hint.is-dragover p {
-  border-color: rgba(255, 210, 150, 0.65);
-  background: rgba(26, 18, 44, 0.78);
-  box-shadow: 0 0 36px rgba(175, 110, 255, 0.25);
+  border-color: rgba(255, 210, 150, 0.72);
+  background: rgba(26, 18, 44, 0.8);
+  box-shadow: 0 0 38px rgba(175, 110, 255, 0.28);
 }

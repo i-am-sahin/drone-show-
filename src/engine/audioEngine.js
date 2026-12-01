@@ -1,6 +1,5 @@
 /**
  * Procedural Web Audio synthesizer for firework launches and sky bursts.
- * Starts muted and unlocks cleanly on user interaction.
  */
 export class AudioEngine {
   constructor() {
@@ -9,12 +8,11 @@ export class AudioEngine {
     this.noiseBuffer = null;
   }
 
-  toggle() {
-    this.enabled = !this.enabled;
+  setEnabled(next) {
+    this.enabled = Boolean(next);
     if (this.enabled) {
       this.#ensureContext();
     }
-    return this.enabled;
   }
 
   #ensureContext() {
@@ -80,7 +78,6 @@ export class AudioEngine {
 
     const now = ctx.currentTime;
 
-    // Low boom thump
     const osc = ctx.createOscillator();
     osc.type = "sine";
     osc.frequency.setValueAtTime(115, now);
@@ -95,7 +92,6 @@ export class AudioEngine {
     osc.start(now);
     osc.stop(now + 0.36);
 
-    // Sparkle crackle tail
     const src = ctx.createBufferSource();
     src.buffer = this.noiseBuffer;
 
