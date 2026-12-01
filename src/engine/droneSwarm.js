@@ -1,10 +1,19 @@
 import { THEME_PALETTES } from "../config/showConfig.js";
 
+function clamp(v, min, max) {
+  return v < min ? min : v > max ? max : v;
+}
+
+function easeInOutQuint(t) {
+  return t < 0.5 ? 16 * t * t * t * t * t : 1 - Math.pow(-2 * t + 2, 5) / 2;
+}
+
 /**
  * Sections 3 & 4: Drone Swarm Physics & Light Formation Renderer.
- * Renders portrait drones with crisp source-over luminance modulation so dark
- * facial contours (glasses, eyes, brows, hair) never wash out additively,
- * while keeping bright highlights glowing softly against the night sky.
+ * Choreography:
+ *   1) Liftoff: drones rise from behind the city skyline into a glowing sky ring
+ *   2) Orbit ("round around"): all drones swirl together in a 3D-tilted ring
+ *   3) Morph: drones spiral smoothly out of the ring into the portrait & banner
  */
 export class DroneSwarm {
   constructor(initialTheme = "gold") {
@@ -12,7 +21,7 @@ export class DroneSwarm {
     this.height = 0;
     this.drones = [];
     this.elapsed = 0;
-    this.formationDuration = 3.0;
+    this.formationDuration = 4.5;
     this.theme = initialTheme;
     this.themeSprites = {
       gold: THEME_PALETTES.gold.map((rgb) => this.#createLedSprite(rgb)),
@@ -29,7 +38,7 @@ export class DroneSwarm {
     const gctx = c.getContext("2d");
 
     const grad = gctx.createRadialGradient(half, half, 0, half, half, half);
-    grad.addColorStop(0, `rgba(255, 255, 255, 1)`);
+    grad.addColorStop(0, "rgba(255, 255, 255, 1)");
     grad.addColorStop(0.32, `rgba(${r}, ${g}, ${b}, 0.95)`);
     grad.addColorStop(0.62, `rgba(${r}, ${g}, ${b}, 0.28)`);
     grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
@@ -51,15 +60,28 @@ export class DroneSwarm {
   setTargets(portraitPoints, bannerPoints) {
     const allTargets = [...portraitPoints, ...bannerPoints];
     const startBaseY = this.height * 0.94;
+    const ringCx = this.width * 0.5;
+    const ringCy = this.height * 0.41;
+    const baseRadius = Math.min(this.width, this.height) * 0.33;
 
     this.drones = allTargets.map((target, i) => {
       const launchX =
         this.width * 0.1 + ((i * 73) % 100) * 0.008 * this.width;
       const launchY = startBaseY + (i % 17) * 3;
-      const delay = target.isBanner
-        ? 0.45 + ((i % 45) / 45) * 0.7
-        : ((i % 60) / 60) * 0.85;
-      const flightDuration = 1.6 + ((i * 19) % 25) * 0.026;
+
+      // Correlate ring angle with target angle so drones unroll cleanly into the portrait
+      const targetAngle = Math.atan2(target.y - ringCy, target.x - ringCx);
+      const bandJitter = (((i * 37) % 100) / 100 - 0.5) * 0.28;
+      const ringRx = baseRadius * (1 + bandJitter);
+      const ringRy = ringRx * 0.62;
+
+      const launchDelay = ((i % 48) / 48) * 0.42;
+      const launchDur = 1.05 + ((i * 13) % 15) * 0.022;
+
+      const morphStart = target.isBanner
+        ? 2.85 + ((i % 40) / 40) * 0.35
+        : 2.55 + ((i % 55) / 55) * 0.48;
+      const morphDur = 1.45 + ((i * 19) % 18) * 0.024;
 
       return {
         sx: launchX,
@@ -68,9 +90,17 @@ export class DroneSwarm {
         ty: target.y,
         x: launchX,
         y: launchY,
-        arcX: (i % 2 === 0 ? 1 : -1) * (12 + (i % 30)),
-        delay,
-        flightDuration,
+        ringCx,
+        ringCy,
+        ringRx,
+        ringRy,
+        baseAngle: targetAngle - Math.PI * 2.25,
+        orbitDir: 1,
+        launchDelay,
+        launchDur,
+        morphStart,
+        morphDur,
+        formBlend: 0,
         brightness: target.brightness ?? 0.75,
         colorIndex: target.colorIndex ?? 0,
         rgb: target.rgb ?? [255, 224, 178],
@@ -91,37 +121,49 @@ export class DroneSwarm {
       const d = this.drones[i];
       d.x = d.sx;
       d.y = d.sy;
+      d.formBlend = 0;
     }
   }
 
   isFormed() {
-    return this.drones.length > 0 && this.elapsed >= this.formationDuration * 0.85;
+    return this.drones.length > 0 && this.elapsed >= this.formationDuration;
   }
 
   update(dt, nowSec) {
     this.elapsed += dt;
+    const t = this.elapsed;
+
+    // Continuous angular rotation for the orbital ring phase
+    const orbitAngleOffset = t * 2.65 + 0.35 * Math.sin(Math.min(t, 3.2));
 
     for (let i = 0; i < this.drones.length; i++) {
       const d = this.drones[i];
-      const localT = (this.elapsed - d.delay) / d.flightDuration;
 
-      if (localT <= 0) {
-        d.x = d.sx;
-        d.y = d.sy;
-      } else if (localT < 1) {
-        const e =
-          localT < 0.5
-            ? 16 * localT * localT * localT * localT * localT
-            : 1 - Math.pow(-2 * localT + 2, 5) / 2;
-        const arc = Math.sin(localT * Math.PI) * d.arcX;
-        d.x = d.sx + (d.tx - d.sx) * e + arc;
-        d.y = d.sy + (d.ty - d.sy) * e;
-      } else {
-        const driftX = Math.sin(nowSec * 1.1 + d.phase) * d.hoverAmp;
-        const driftY = Math.cos(nowSec * 0.9 + d.phase * 1.3) * d.hoverAmp;
-        d.x = d.tx + driftX;
-        d.y = d.ty + driftY;
-      }
+      const liftProgress = clamp((t - d.launchDelay) / d.launchDur, 0, 1);
+      const liftEase = easeInOutQuint(liftProgress);
+
+      const formProgress = clamp((t - d.morphStart) / d.morphDur, 0, 1);
+      const formEase = easeInOutQuint(formProgress);
+      d.formBlend = formEase;
+
+      // Live orbiting ring coordinate
+      const angle = d.baseAngle + orbitAngleOffset * d.orbitDir;
+      const breathe = 1 + 0.04 * Math.sin(t * 3.0 + d.phase);
+      const ringX = d.ringCx + Math.cos(angle) * d.ringRx * breathe;
+      const ringY = d.ringCy + Math.sin(angle) * d.ringRy * breathe;
+
+      // Phase 1 -> 2: launch from skyline onto spinning ring
+      const preFormX = d.sx + (ringX - d.sx) * liftEase;
+      const preFormY = d.sy + (ringY - d.sy) * liftEase;
+
+      // Phase 3 -> 4: spiral out of the ring into portrait/banner with micro-hover
+      const driftX = Math.sin(nowSec * 1.1 + d.phase) * d.hoverAmp * formEase;
+      const driftY = Math.cos(nowSec * 0.9 + d.phase * 1.3) * d.hoverAmp * formEase;
+      const targetX = d.tx + driftX;
+      const targetY = d.ty + driftY;
+
+      d.x = preFormX + (targetX - preFormX) * formEase;
+      d.y = preFormY + (targetY - preFormY) * formEase;
     }
   }
 
@@ -136,21 +178,23 @@ export class DroneSwarm {
     const sprites = this.themeSprites[this.theme] || this.themeSprites.gold;
 
     ctx.save();
-    // Keep source-over for portrait so shadows & glasses contours stay razor-sharp
     ctx.globalCompositeOperation = "source-over";
 
     for (let i = 0; i < this.drones.length; i++) {
       const d = this.drones[i];
-      const activeT = (this.elapsed - d.delay) / d.flightDuration;
-      if (activeT < -0.05) continue;
+      const liftT = (this.elapsed - d.launchDelay) / d.launchDur;
+      if (liftT < -0.05) continue;
 
-      const fadeIn = activeT < 0.15 ? Math.max(0, (activeT + 0.05) / 0.2) : 1;
+      const fadeIn = liftT < 0.16 ? Math.max(0, (liftT + 0.05) / 0.21) : 1;
       const shimmer = 0.92 + 0.08 * Math.sin(nowSec * 2.8 + d.phase * 2.4);
-      const alpha = Math.min(1, d.brightness * shimmer * fadeIn);
+      const blend = d.formBlend;
+
+      // During the spinning ring phase, drones glow evenly in warm gold; once formed, match portrait brightness
+      const activeBrightness = 0.78 * (1 - blend) + d.brightness * blend;
 
       if (d.isBanner) {
-        const radius = 3.6 * scaleFactor;
-        ctx.globalAlpha = alpha;
+        const radius = (2.8 * (1 - blend) + 3.6 * blend) * scaleFactor;
+        ctx.globalAlpha = Math.min(1, activeBrightness * shimmer * fadeIn);
         ctx.drawImage(
           sprites[d.colorIndex],
           d.x - radius,
@@ -161,21 +205,40 @@ export class DroneSwarm {
         continue;
       }
 
-      // Halftone-scaled LED size: bright areas are full glowing drones, dark contours shrink cleanly
       const maxSpriteR = Math.max(1.8, d.dotStep * 0.58);
-      const radius = maxSpriteR * (0.34 + 0.68 * d.brightness);
+      const portraitR = maxSpriteR * (0.34 + 0.68 * d.brightness);
+      const ringR = 2.45 * scaleFactor;
+      const radius = ringR * (1 - blend) + portraitR * blend;
 
       if (useNatural) {
-        const [r, g, b] = d.rgb;
-        ctx.globalAlpha = Math.min(1, (0.25 + 0.75 * d.brightness) * fadeIn);
-        ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
-        ctx.beginPath();
-        ctx.arc(d.x, d.y, Math.max(0.7, radius * 0.56), 0, Math.PI * 2);
-        ctx.fill();
+        if (blend < 0.98) {
+          ctx.globalAlpha = Math.min(1, 0.82 * shimmer * fadeIn * (1 - blend));
+          ctx.drawImage(
+            sprites[0],
+            d.x - radius,
+            d.y - radius,
+            radius * 2,
+            radius * 2
+          );
+        }
+        if (blend > 0.02) {
+          const [r, g, b] = d.rgb;
+          ctx.globalAlpha = Math.min(
+            1,
+            (0.25 + 0.75 * d.brightness) * fadeIn * blend
+          );
+          ctx.fillStyle = `rgb(${r}, ${g}, ${b})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, Math.max(0.7, radius * 0.56), 0, Math.PI * 2);
+          ctx.fill();
+        }
       } else {
-        ctx.globalAlpha = Math.min(1, (0.12 + 0.88 * d.brightness) * shimmer * fadeIn);
+        ctx.globalAlpha = Math.min(
+          1,
+          (0.12 + 0.88 * activeBrightness) * shimmer * fadeIn
+        );
         ctx.drawImage(
-          sprites[d.colorIndex],
+          sprites[blend < 0.35 ? 0 : d.colorIndex],
           d.x - radius,
           d.y - radius,
           radius * 2,
